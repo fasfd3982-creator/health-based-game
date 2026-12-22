@@ -99,21 +99,26 @@ class Player {
   }
 }
 
+const speed = 0.15;
+
 const enemyTypes = {
   normal: {
     health: 20,
     damage: 5,
     color: rgb(50, 200, 210),
+    speed: speed - 0.02,
   },
   buff: {
     health: 35,
     damage: 8,
     color: rgb(50, 62, 192),
+    speed: speed + 0.01,
   },
   translucent: {
-    health: 15,
-    damage: 4,
+    health: 14,
+    damage: 3,
     color: rgba(255, 255, 255, 0.1),
+    speed: speed + 0.06,
   },
 };
 
@@ -137,24 +142,6 @@ class Enemy {
     this.x = x;
     this.y = y;
   }
-}
-
-const enemyCount = random(20, 35);
-const enemies = [];
-
-function spawnEnemy() {
-  let x = random(1, rowCount - 2);
-  let y = random(1, colCount - 2);
-  for (let i = 0; i < 100; i++) {
-    if (getTile(x, y).hasHitbox) break;
-    x = random(1, rowCount - 2);
-    y = random(1, colCount - 2);
-  }
-  enemies.push(new Enemy(x, y));
-}
-
-for (let i = 0; i < enemyCount; i++) {
-  spawnEnemy();
 }
 
 function getTileColor(type) {
@@ -249,8 +236,25 @@ function createMapRect(sx, sy, ex, ey, tileType) {
 createMapRect(0, 0, rowCount, colCount, "border");
 createMapRect(1, 1, rowCount - 2, colCount - 2, "background");
 
+const enemyCount = random(20, 35);
+const enemies = [];
+
+function spawnEnemy() {
+  let x = random(1, rowCount - 2);
+  let y = random(1, colCount - 2);
+  for (let i = 0; i < 100; i++) {
+    if (getTile(x, y).hasHitbox) break;
+    x = random(1, rowCount - 2);
+    y = random(1, colCount - 2);
+  }
+  enemies.push(new Enemy(x, y));
+}
+
+for (let i = 0; i < enemyCount; i++) {
+  spawnEnemy();
+}
+
 const p = new Player(rowCount / 2, colCount / 2, 100, 100, []);
-const speed = 0.15;
 
 let cameraX = p.x;
 let cameraY = p.y;
@@ -447,6 +451,10 @@ function draw() {
       if (inBounds(x, y)) drawTile(x, y, getTile(x, y).color);
     }
   }
+  for (const e of enemies) {
+    const [x, y] = worldToScreen(e.x, e.y);
+    circle(x, y, tileSize / 2, e.color);
+  }
   const [px, py] = worldToScreen(p.x, p.y);
 
   for (let i = 0; i < motionBlurFrames.length; i++) {
@@ -483,6 +491,19 @@ function draw() {
     height,
     "red",
   );
+}
+
+function updateEnemies() {
+  for (const e of enemies) {
+    const dx = p.x - e.x;
+    const dy = p.y - e.y;
+    const dist = dx * dx + dy * dy;
+    const udist = Math.abs(e.speed / dist);
+    const ux = dx * udist;
+    const uy = dy * udist;
+    e.x += ux;
+    e.y += uy;
+  }
 }
 
 function loop() {
