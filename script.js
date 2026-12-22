@@ -395,7 +395,6 @@ function draw() {
 
   for (let i = 0; i < motionBlurFrames.length; i++) {
     const frame = motionBlurFrames[i];
-    console.log(motionBlurFrames, motionBlurFrames[i], i);
     const effect =
       (motionBlurFrames.length - i + motionBlurCount) /
       (motionBlurFrames.length + motionBlurCount);
@@ -413,6 +412,25 @@ function draw() {
     );
   }
   circle(px, py, tileSize / 2, rgba(194, 16, 16, 1), 3, rgba(0, 0, 0, 0.5));
+
+  const border = canvas.height / 200; // 10% of the vertical space of the whole bar, 0.5% of the whole canvas height
+  const padding = 15;
+  const total = canvas.width - padding * 2 - border * 2; // 15 px of padding + border on both sides
+  const height = canvas.height / 20; // 5% of the vertical space
+  rect(
+    padding,
+    canvas.height - height - border - padding,
+    total + border * 2,
+    height + border * 2,
+    "black",
+  );
+  rect(
+    padding + border,
+    canvas.height - height - padding,
+    Math.floor(total * (p.health / p.maxHealth)),
+    height,
+    "red",
+  );
 }
 
 function loop() {
