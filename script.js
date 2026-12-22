@@ -99,6 +99,64 @@ class Player {
   }
 }
 
+const enemyTypes = {
+  normal: {
+    health: 20,
+    damage: 5,
+    color: rgb(50, 200, 210),
+  },
+  buff: {
+    health: 35,
+    damage: 8,
+    color: rgb(50, 62, 192),
+  },
+  translucent: {
+    health: 15,
+    damage: 4,
+    color: rgba(255, 255, 255, 0.1),
+  },
+};
+
+class Enemy {
+  constructor(x, y, type = null) {
+    if (!type) {
+      const randomNumber = random(0, 100);
+
+      if (randomNumber < 60) {
+        type = "normal";
+      } else if (randomNumber < 90) {
+        type = "buff";
+      } else if (randomNumber < 100) {
+        type = "translucent";
+      }
+    }
+    const values = enemyTypes[type];
+    for (const [k, v] of Object.entries(values)) {
+      this[k] = v;
+    }
+    this.x = x;
+    this.y = y;
+  }
+}
+
+const enemyCount = random(20, 35);
+const enemies = [];
+
+function spawnEnemy() {
+  let x = random(1, rowCount - 2);
+  let y = random(1, colCount - 2);
+  for (let i = 0; i < 100; i++) {
+    if (getTile(x, y).hasHitbox) break;
+    x = random(1, rowCount - 2);
+    y = random(1, colCount - 2);
+  }
+  enemies.push(new Enemy(x, y));
+}
+
+for (let i = 0; i < enemyCount; i++) {
+  spawnEnemy();
+}
+
 function getTileColor(type) {
   switch (type) {
     case "border": {
