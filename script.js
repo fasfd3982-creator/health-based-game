@@ -1,4 +1,12 @@
-function rect(sx, sy, w, h, col = "rgba(0, 0, 0, 0)", swidth = 0, scol = "black") {
+function rect(
+  sx,
+  sy,
+  w,
+  h,
+  col = "rgba(0, 0, 0, 0)",
+  swidth = 0,
+  scol = "black",
+) {
   // wrote it partially on my own!
   ctx.beginPath();
   ctx.rect(sx, sy, w, h);
@@ -10,7 +18,14 @@ function rect(sx, sy, w, h, col = "rgba(0, 0, 0, 0)", swidth = 0, scol = "black"
   ctx.stroke();
 }
 
-function circle(x, y, radius, color = "rgb(255, 255, 255)", swidth = 0, scol = "black") {
+function circle(
+  x,
+  y,
+  radius,
+  color = "rgb(255, 255, 255)",
+  swidth = 0,
+  scol = "black",
+) {
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
 
@@ -45,8 +60,11 @@ const ctx = canvas.getContext("2d");
 const rowCount = 100;
 const colCount = 100;
 
-canvas.width = 1280;
-canvas.height = 720;
+const res = 0.5; // default resolution is 1, performance-friendly is 0.5
+canvas.width = 1280 * res;
+canvas.height = 720 * res;
+const tileSize = 40 * res;
+const motionBlurCount = Math.floor(35 * res); // how many frames
 
 const width = canvas.width;
 const height = canvas.height;
@@ -119,7 +137,11 @@ function getTileColor(type) {
 }
 
 class Tile {
-  constructor(x, y, type = naturalTileTypes[random(0, naturalTileTypes.length)]) {
+  constructor(
+    x,
+    y,
+    type = naturalTileTypes[random(0, naturalTileTypes.length)],
+  ) {
     this.x = x;
     this.y = y;
     for (const [k, v] of Object.entries(type)) {
@@ -142,7 +164,10 @@ function setTile(x, y, tile) {
 }
 
 function worldToScreen(x, y) {
-  return [(x - realCameraX + cameraWidth / 2) * tileSize, (y - realCameraY + cameraHeight / 2) * tileSize];
+  return [
+    (x - realCameraX + cameraWidth / 2) * tileSize,
+    (y - realCameraY + cameraHeight / 2) * tileSize,
+  ];
 }
 
 const map = [];
@@ -174,7 +199,6 @@ let cameraY = p.y;
 let realCameraX = p.x;
 let realCameraY = p.y;
 
-const tileSize = 40;
 const cameraWidth = canvas.width / tileSize;
 const cameraHeight = canvas.height / tileSize;
 
@@ -221,7 +245,10 @@ function checkCollisions(x, y, radius) {
   const sqy = Math.floor(y);
 
   for (const [dirX, dirY] of dirs) {
-    if (inBounds(sqx + dirX, sqy + dirY) && getTile(sqx + dirX, sqy + dirY).hasHitbox) {
+    if (
+      inBounds(sqx + dirX, sqy + dirY) &&
+      getTile(sqx + dirX, sqy + dirY).hasHitbox
+    ) {
       const rx = sqx + dirX;
       const ry = sqy + dirY;
       const closestXToCenter = Math.max(rx, Math.min(rx + 1, x));
@@ -243,7 +270,6 @@ function checkCollisions(x, y, radius) {
 }
 
 const motionBlurFrames = [];
-const motionBlurCount = 35; // how many frames
 
 let mouse = 0; // 0 degrees
 let mouseX = 0;
@@ -282,7 +308,13 @@ function move() {
       if (set.key()) {
         const stepSize = 0.02;
         for (let m = 0; m < speed; m += stepSize) {
-          if (!checkCollisions(p.x + stepSize * set.move.x, p.y + stepSize * set.move.y, 0.5)) {
+          if (
+            !checkCollisions(
+              p.x + stepSize * set.move.x,
+              p.y + stepSize * set.move.y,
+              0.5,
+            )
+          ) {
             p.x += stepSize * set.move.x;
             p.y += stepSize * set.move.y;
           }
@@ -312,7 +344,7 @@ function move() {
     }
   }
 
-  motionBlurFrames.unshift({ x: oldx, y: oldy });
+  motionBlurFrames.unshift({ x: -(p.x - oldx), y: -(p.y - oldy) });
   if (motionBlurFrames.length > motionBlurCount) {
     motionBlurFrames.pop();
   }
@@ -320,32 +352,78 @@ function move() {
 
 function drawTile(x, y, color) {
   const [sx, sy] = worldToScreen(x, y);
-  rect(sx, sy, tileSize, tileSize, rgb(color.r * 0.5, color.g * 0.5, color.b * 0.5));
-  rect(sx + 3, sy + 3, tileSize - 6, tileSize - 6, rgb(color.r, color.g, color.b));
-  rect(sx, sy, tileSize - 6, tileSize - 6, rgb(color.r * 1.2, color.g * 1.2, color.b * 1.2));
+  rect(
+    sx,
+    sy,
+    tileSize,
+    tileSize,
+    rgb(color.r * 0.5, color.g * 0.5, color.b * 0.5),
+  );
+  rect(
+    sx + 3,
+    sy + 3,
+    tileSize - 6,
+    tileSize - 6,
+    rgb(color.r, color.g, color.b),
+  );
+  rect(
+    sx,
+    sy,
+    tileSize - 6,
+    tileSize - 6,
+    rgb(color.r * 1.2, color.g * 1.2, color.b * 1.2),
+  );
 }
 
 function draw() {
-  for (const row of map) {
-    for (const tile of row) {
-      drawTile(tile.x, tile.y, tile.color);
+  for (
+    let x = Math.floor(realCameraX - cameraWidth / 2 - 2);
+    x <= Math.ceil(realCameraX + cameraWidth / 2 + 2);
+    x++
+  ) {
+    for (
+      let y = Math.floor(realCameraY - cameraHeight / 2 - 2);
+      y <= Math.ceil(realCameraY + cameraHeight / 2 + 2);
+      y++
+    ) {
+      if (inBounds(x, y)) drawTile(x, y, getTile(x, y).color);
     }
   }
   const [px, py] = worldToScreen(p.x, p.y);
 
-  for (let i = motionBlurFrames.length - 1; i >= 0; i--) {
+  let lastOffset = { x: 0, y: 0 };
+
+  for (let i = 0; i < motionBlurFrames.length; i++) {
     const frame = motionBlurFrames[i];
     console.log(motionBlurFrames, motionBlurFrames[i], i);
-    const effect = (motionBlurFrames.length - i + motionBlurCount) / (motionBlurFrames.length + motionBlurCount);
-    const [fx, fy] = worldToScreen(frame.x, frame.y);
-    circle(fx, fy, (tileSize / 2) * effect, rgba(194 * effect, 16 * effect, 16 * effect, 1 * effect));
+    const effect =
+      (motionBlurFrames.length - i + motionBlurCount) /
+      (motionBlurFrames.length + motionBlurCount);
+    const wfx = frame.x * (1 / res) + lastOffset.x;
+    const wfy = frame.y * (1 / res) + lastOffset.y;
+    const [fx, fy] = worldToScreen(wfx + p.x, wfy + p.y);
+
+    lastOffset = { x: wfx, y: wfy };
+
+    circle(
+      fx,
+      fy,
+      (tileSize / 2) * effect,
+      rgba(194 * effect, 16 * effect, 16 * effect, 1 * effect),
+    );
   }
   circle(px, py, tileSize / 2, rgba(194, 16, 16, 1), 3, rgba(0, 0, 0, 0.5));
 }
 
 function loop() {
-  cameraX = Math.max(cameraWidth / 2, Math.min(rowCount - cameraWidth / 2, p.x));
-  cameraY = Math.max(cameraHeight / 2, Math.min(colCount - cameraHeight / 2, p.y));
+  cameraX = Math.max(
+    cameraWidth / 2,
+    Math.min(rowCount - cameraWidth / 2, p.x),
+  );
+  cameraY = Math.max(
+    cameraHeight / 2,
+    Math.min(colCount - cameraHeight / 2, p.y),
+  );
   realCameraX = cameraX + (realCameraX - cameraX) * 0.2;
   realCameraY = cameraY + (realCameraY - cameraY) * 0.2;
 
