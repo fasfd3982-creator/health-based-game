@@ -60,11 +60,11 @@ const ctx = canvas.getContext("2d");
 const rowCount = 100;
 const colCount = 100;
 
-const res = 0.5; // default resolution is 1, performance-friendly is 0.5
+const res = 0.25; // default resolution is 1, performance-friendly is 0.5
 canvas.width = 1280 * res;
 canvas.height = 720 * res;
 const tileSize = 40 * res;
-const motionBlurCount = Math.floor(35 * res); // how many frames
+const motionBlurCount = 35; // how many frames
 
 const width = canvas.width;
 const height = canvas.height;
@@ -344,7 +344,7 @@ function move() {
     }
   }
 
-  motionBlurFrames.unshift({ x: -(p.x - oldx), y: -(p.y - oldy) });
+  motionBlurFrames.unshift({ x: oldx, y: oldy });
   if (motionBlurFrames.length > motionBlurCount) {
     motionBlurFrames.pop();
   }
@@ -391,18 +391,12 @@ function draw() {
   }
   const [px, py] = worldToScreen(p.x, p.y);
 
-  let lastOffset = { x: 0, y: 0 };
-
   for (let i = 0; i < motionBlurFrames.length; i++) {
     const frame = motionBlurFrames[i];
     const effect =
       (motionBlurFrames.length - i + motionBlurCount) /
       (motionBlurFrames.length + motionBlurCount);
-    const wfx = frame.x * (1 / res) + lastOffset.x;
-    const wfy = frame.y * (1 / res) + lastOffset.y;
-    const [fx, fy] = worldToScreen(wfx + p.x, wfy + p.y);
-
-    lastOffset = { x: wfx, y: wfy };
+    const [fx, fy] = worldToScreen(frame.x, frame.y);
 
     circle(
       fx,
