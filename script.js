@@ -1,4 +1,12 @@
-function rect(sx, sy, w, h, col = "rgba(0, 0, 0, 0)", swidth = 0, scol = "black") {
+function rect(
+  sx,
+  sy,
+  w,
+  h,
+  col = "rgba(0, 0, 0, 0)",
+  swidth = 0,
+  scol = "black",
+) {
   // wrote it partially on my own!
   ctx.beginPath();
   ctx.rect(sx, sy, w, h);
@@ -10,7 +18,14 @@ function rect(sx, sy, w, h, col = "rgba(0, 0, 0, 0)", swidth = 0, scol = "black"
   ctx.stroke();
 }
 
-function circle(x, y, radius, color = "rgb(255, 255, 255)", swidth = 0, scol = "black") {
+function circle(
+  x,
+  y,
+  radius,
+  color = "rgb(255, 255, 255)",
+  swidth = 0,
+  scol = "black",
+) {
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
 
@@ -25,7 +40,13 @@ function circle(x, y, radius, color = "rgb(255, 255, 255)", swidth = 0, scol = "
   ctx.stroke();
 }
 
-function text(text, x, y, lineHeight, { color = "white", fontFamily = "monospace", invert = false, c = ctx } = {}) {
+function text(
+  text,
+  x,
+  y,
+  lineHeight,
+  { color = "white", fontFamily = "monospace", invert = false, c = ctx } = {},
+) {
   c.save();
   c.font = `${lineHeight}px ${fontFamily}`;
   c.textAlign = "left";
@@ -190,7 +211,11 @@ function getTileColor(type) {
 }
 
 class Tile {
-  constructor(x, y, type = naturalTileTypes[random(0, naturalTileTypes.length)]) {
+  constructor(
+    x,
+    y,
+    type = naturalTileTypes[random(0, naturalTileTypes.length)],
+  ) {
     this.x = x;
     this.y = y;
     for (const [k, v] of Object.entries(type)) {
@@ -213,7 +238,10 @@ function setTile(x, y, tile) {
 }
 
 function worldToScreen(x, y) {
-  return [(x - realCameraX + cameraWidth / 2) * tileSize, (y - realCameraY + cameraHeight / 2) * tileSize];
+  return [
+    (x - realCameraX + cameraWidth / 2) * tileSize,
+    (y - realCameraY + cameraHeight / 2) * tileSize,
+  ];
 }
 
 // other vars
@@ -287,8 +315,43 @@ let mouseY = 0;
 let immunityFrames = 0;
 let immunityFramesDefault = 120;
 
+const levelUpOptions = [
+  {
+    req: 1, // level you need to be to access it
+    name: "Regeneration",
+    effect: [0, 0.1, 0.3, 0.6, 1], // how much health regenerated every second
+    cost: [0, 5, 10, 20, 45], // cost in max hp
+    level: 0,
+  },
+  {
+    req: 1,
+    name: "Damage Boost",
+    effect: [0, 2, 5, 8, 11, 15],
+    cost: [0, 5, 10, 15, 25, 40],
+    level: 0,
+  },
+  {
+    req: 1,
+    name: "Speed",
+    effect: [0, 0.02, 0.05, 0.12, 0.2],
+    cost: [0, 5, 12, 25, 50],
+    level: 0,
+  },
+];
+
 class Projectile {
-  constructor({ x, y, dy, dx, color, damage, owner, radius = tileSize / 8, speed, hits = 1 }) {
+  constructor({
+    x,
+    y,
+    dy,
+    dx,
+    color,
+    damage,
+    owner,
+    radius = tileSize / 8,
+    speed,
+    hits = 1,
+  }) {
     this.x = x;
     this.y = y;
     this.dx = dx;
@@ -342,7 +405,10 @@ function checkCollisions(x, y, radius) {
   const sqy = Math.floor(y);
 
   for (const [dirX, dirY] of dirs) {
-    if (inBounds(sqx + dirX, sqy + dirY) && getTile(sqx + dirX, sqy + dirY).hasHitbox) {
+    if (
+      inBounds(sqx + dirX, sqy + dirY) &&
+      getTile(sqx + dirX, sqy + dirY).hasHitbox
+    ) {
       const rx = sqx + dirX;
       const ry = sqy + dirY;
       const closestXToCenter = Math.max(rx, Math.min(rx + 1, x));
@@ -425,7 +491,18 @@ function handleInput() {
         const y = i.d.y;
         attackCooldown = 25;
 
-        projectiles.push(new Projectile({ x: p.x, y: p.y, dx: x, dy: y, color: rgb(random(0, 255), random(0, 255), random(0, 255)), damage: 2, owner: "player", speed: speed * 2 }));
+        projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            dx: x,
+            dy: y,
+            color: rgb(random(0, 255), random(0, 255), random(0, 255)),
+            damage: 2,
+            owner: "player",
+            speed: speed * 2,
+          }),
+        );
       }
     }
   }
@@ -438,14 +515,40 @@ function handleInput() {
 
 function drawTile(x, y, color) {
   const [sx, sy] = worldToScreen(x, y);
-  rect(sx, sy, tileSize, tileSize, rgb(color.r * 0.5, color.g * 0.5, color.b * 0.5));
-  rect(sx + 3, sy + 3, tileSize - 6, tileSize - 6, rgb(color.r, color.g, color.b));
-  rect(sx, sy, tileSize - 6, tileSize - 6, rgb(color.r * 1.2, color.g * 1.2, color.b * 1.2));
+  rect(
+    sx,
+    sy,
+    tileSize,
+    tileSize,
+    rgb(color.r * 0.5, color.g * 0.5, color.b * 0.5),
+  );
+  rect(
+    sx + 3,
+    sy + 3,
+    tileSize - 6,
+    tileSize - 6,
+    rgb(color.r, color.g, color.b),
+  );
+  rect(
+    sx,
+    sy,
+    tileSize - 6,
+    tileSize - 6,
+    rgb(color.r * 1.2, color.g * 1.2, color.b * 1.2),
+  );
 }
 
 function draw() {
-  for (let x = Math.floor(realCameraX - cameraWidth / 2 - 2); x <= Math.ceil(realCameraX + cameraWidth / 2 + 2); x++) {
-    for (let y = Math.floor(realCameraY - cameraHeight / 2 - 2); y <= Math.ceil(realCameraY + cameraHeight / 2 + 2); y++) {
+  for (
+    let x = Math.floor(realCameraX - cameraWidth / 2 - 2);
+    x <= Math.ceil(realCameraX + cameraWidth / 2 + 2);
+    x++
+  ) {
+    for (
+      let y = Math.floor(realCameraY - cameraHeight / 2 - 2);
+      y <= Math.ceil(realCameraY + cameraHeight / 2 + 2);
+      y++
+    ) {
       if (inBounds(x, y)) drawTile(x, y, getTile(x, y).color);
     }
   }
@@ -464,27 +567,69 @@ function draw() {
 
   for (let i = 0; i < motionBlurFrames.length; i++) {
     const frame = motionBlurFrames[i];
-    const effect = (motionBlurFrames.length - i + motionBlurCount) / (motionBlurFrames.length + motionBlurCount);
+    const effect =
+      (motionBlurFrames.length - i + motionBlurCount) /
+      (motionBlurFrames.length + motionBlurCount);
     const [fx, fy] = worldToScreen(frame.x, frame.y);
 
-    circle(fx, fy, (tileSize / 2) * effect, rgba(194 * effect, 16 * effect, 16 * effect, 1 * effect));
+    circle(
+      fx,
+      fy,
+      (tileSize / 2) * effect,
+      rgba(194 * effect, 16 * effect, 16 * effect, 1 * effect),
+    );
   }
   circle(px, py, tileSize / 2, rgba(194, 16, 16, 1), 3, rgba(0, 0, 0, 0.5));
 
   if (immunityFrames >= 0) {
-    circle(px, py, tileSize / 2 + tileSize / 4, rgba(173, 216, 230, (immunityFrames + 60) / (immunityFramesDefault + 60)));
+    circle(
+      px,
+      py,
+      tileSize / 2 + tileSize / 4,
+      rgba(173, 216, 230, (immunityFrames + 60) / (immunityFramesDefault + 60)),
+    );
   }
 
   const border = canvas.height / 200; // 10% of the vertical space of the whole bar, 0.5% of the whole canvas height
   const padding = 15;
   const total = canvas.width - padding * 2 - border * 2; // 15 px of padding + border on both sides
   const height = canvas.height / 40; // 2.5% of the vertical space
-  rect(padding, canvas.height - height - border - padding, total + border * 2, height + border * 2, "black");
-  rect(padding + border, canvas.height - height - padding, Math.floor(total * (p.health / p.maxHealth)), height, "red");
+  rect(
+    padding,
+    canvas.height - height - border - padding,
+    total + border * 2,
+    height + border * 2,
+    "black",
+  );
+  rect(
+    padding + border,
+    canvas.height - height - padding,
+    Math.floor(total * (p.health / p.maxHealth)),
+    height,
+    "red",
+  );
 
-  rect(padding, canvas.height - height * 2 - border - padding, total + border * 2, height + border * 2, "black");
-  rect(padding + border, canvas.height - height * 2 - padding, Math.floor(total * (xp / xpReq)), height, "lightblue");
-  text("Level: " + level, padding + border, canvas.height - height * 2 - padding, height, { color: "white", invert: true });
+  rect(
+    padding,
+    canvas.height - height * 2 - border - padding,
+    total + border * 2,
+    height + border * 2,
+    "black",
+  );
+  rect(
+    padding + border,
+    canvas.height - height * 2 - padding,
+    Math.floor(total * (xp / xpReq)),
+    height,
+    "lightblue",
+  );
+  text(
+    "Level: " + level,
+    padding + border,
+    canvas.height - height * 2 - padding,
+    height,
+    { color: "white", invert: true },
+  );
 }
 
 function updateEnemies() {
@@ -506,10 +651,28 @@ function updateEnemies() {
     for (let j = 0; j < enemies.length; j++) {
       if (j === i) continue;
       const ej = enemies[j];
-      if (checkCircleCollision({ x1: e.x + ux, y1: e.y, r1: 0.5, x2: ej.x, y2: ej.y, r2: 0.5 })) {
+      if (
+        checkCircleCollision({
+          x1: e.x + ux,
+          y1: e.y,
+          r1: 0.5,
+          x2: ej.x,
+          y2: ej.y,
+          r2: 0.5,
+        })
+      ) {
         xValid = false;
       }
-      if (checkCircleCollision({ x1: e.x, y1: e.y + uy, r1: 0.5, x2: ej.x, y2: ej.y, r2: 0.5 })) {
+      if (
+        checkCircleCollision({
+          x1: e.x,
+          y1: e.y + uy,
+          r1: 0.5,
+          x2: ej.x,
+          y2: ej.y,
+          r2: 0.5,
+        })
+      ) {
         yValid = false;
       }
     }
@@ -517,7 +680,17 @@ function updateEnemies() {
     if (xValid) e.x += ux;
     if (yValid) e.y += uy;
 
-    if (checkCircleCollision({ x1: e.x, y1: e.y, r1: 0.5, x2: p.x, y2: p.y, r2: 0.5 }) && immunityFrames <= 0) {
+    if (
+      checkCircleCollision({
+        x1: e.x,
+        y1: e.y,
+        r1: 0.5,
+        x2: p.x,
+        y2: p.y,
+        r2: 0.5,
+      }) &&
+      immunityFrames <= 0
+    ) {
       immunityFrames = immunityFramesDefault;
       p.health -= 1;
     }
@@ -532,13 +705,31 @@ function updateProjectiles() {
 
     // now, check for collisions
     if (proj.owner === "enemy") {
-      if (checkCircleCollision({ x1: proj.x, y1: proj.y, r1: proj.radius / tileSize, x2: p.x, y2: p.y, r2: 0.5 })) {
+      if (
+        checkCircleCollision({
+          x1: proj.x,
+          y1: proj.y,
+          r1: proj.radius / tileSize,
+          x2: p.x,
+          y2: p.y,
+          r2: 0.5,
+        })
+      ) {
         p.health -= proj.damage;
         proj.hits -= 1;
       }
     } else if (proj.owner === "player") {
       for (const e of enemies) {
-        if (checkCircleCollision({ x1: proj.x, y1: proj.y, r1: proj.radius / tileSize, x2: e.x, y2: e.y, r2: 0.5 })) {
+        if (
+          checkCircleCollision({
+            x1: proj.x,
+            y1: proj.y,
+            r1: proj.radius / tileSize,
+            x2: e.x,
+            y2: e.y,
+            r2: 0.5,
+          })
+        ) {
           proj.hits -= 1;
           e.health -= proj.damage;
         }
@@ -549,9 +740,17 @@ function updateProjectiles() {
   }
 }
 
+function levelUpChoices(level) {}
+
 function loop() {
-  cameraX = Math.max(cameraWidth / 2, Math.min(rowCount - cameraWidth / 2, p.x));
-  cameraY = Math.max(cameraHeight / 2, Math.min(colCount - cameraHeight / 2, p.y));
+  cameraX = Math.max(
+    cameraWidth / 2,
+    Math.min(rowCount - cameraWidth / 2, p.x),
+  );
+  cameraY = Math.max(
+    cameraHeight / 2,
+    Math.min(colCount - cameraHeight / 2, p.y),
+  );
   realCameraX = cameraX + (realCameraX - cameraX) * 0.2;
   realCameraY = cameraY + (realCameraY - cameraY) * 0.2;
 
@@ -571,6 +770,7 @@ function loop() {
     xp = xp % xpReq;
     level += Math.floor(xp / xpReq);
     currentScreen = "levelup";
+    levelupChoices = getLevelUpChoices(level);
   }
 
   requestAnimationFrame(loop);
