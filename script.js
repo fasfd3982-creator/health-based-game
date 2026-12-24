@@ -1,12 +1,4 @@
-function rect(
-  sx,
-  sy,
-  w,
-  h,
-  col = "rgba(0, 0, 0, 0)",
-  swidth = 0,
-  scol = "black",
-) {
+function rect(sx, sy, w, h, col = "rgba(0, 0, 0, 0)", swidth = 0, scol = "black") {
   // wrote it partially on my own!
   ctx.beginPath();
   ctx.rect(sx, sy, w, h);
@@ -18,14 +10,7 @@ function rect(
   ctx.stroke();
 }
 
-function circle(
-  x,
-  y,
-  radius,
-  color = "rgb(255, 255, 255)",
-  swidth = 0,
-  scol = "black",
-) {
+function circle(x, y, radius, color = "rgb(255, 255, 255)", swidth = 0, scol = "black") {
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
 
@@ -40,27 +25,39 @@ function circle(
   ctx.stroke();
 }
 
-function text(
-  text,
-  x,
-  y,
-  lineHeight,
-  { color = "white", fontFamily = "monospace", invert = false, c = ctx } = {},
-) {
+function text(text, x, y, lineHeight, { color = "white", fontFamily = "monospace", invert = false, center = false, maxWidth = null, c = ctx } = {}) {
   c.save();
-  c.font = `${lineHeight}px ${fontFamily}`;
-  c.textAlign = "left";
+
+  const lines = String(text).split("\n");
+  let fontSize = lineHeight;
+
+  if (maxWidth !== null) {
+    const baseSize = 100;
+    c.font = `${baseSize}px ${fontFamily}`;
+    const widestLine = Math.max(...lines.map((line) => c.measureText(line).width));
+    if (widestLine > 0) {
+      fontSize = Math.floor((maxWidth / widestLine) * baseSize);
+    }
+  }
+
+  c.font = `${fontSize}px ${fontFamily}`;
+  c.textAlign = center ? "center" : "left";
   c.textBaseline = "top";
+
   if (invert) {
     c.globalCompositeOperation = "difference";
     c.fillStyle = "white";
   } else {
     c.fillStyle = color;
   }
-  const lines = String(text).split("\n");
+
+  const totalHeight = lines.length * fontSize;
+  const startY = center ? y - totalHeight / 2 : y;
+
   for (let i = 0; i < lines.length; i++) {
-    c.fillText(lines[i], x, y + i * lineHeight);
+    c.fillText(lines[i], x, startY + i * fontSize);
   }
+
   c.restore();
 }
 
@@ -211,11 +208,7 @@ function getTileColor(type) {
 }
 
 class Tile {
-  constructor(
-    x,
-    y,
-    type = naturalTileTypes[random(0, naturalTileTypes.length)],
-  ) {
+  constructor(x, y, type = naturalTileTypes[random(0, naturalTileTypes.length)]) {
     this.x = x;
     this.y = y;
     for (const [k, v] of Object.entries(type)) {
@@ -238,10 +231,7 @@ function setTile(x, y, tile) {
 }
 
 function worldToScreen(x, y) {
-  return [
-    (x - realCameraX + cameraWidth / 2) * tileSize,
-    (y - realCameraY + cameraHeight / 2) * tileSize,
-  ];
+  return [(x - realCameraX + cameraWidth / 2) * tileSize, (y - realCameraY + cameraHeight / 2) * tileSize];
 }
 
 // other vars
@@ -315,6 +305,8 @@ let mouseY = 0;
 let immunityFrames = 0;
 let immunityFramesDefault = 120;
 
+let levelupChoices = [];
+
 const levelUpOptions = [
   {
     req: 1, // level you need to be to access it
@@ -322,6 +314,9 @@ const levelUpOptions = [
     effect: [0, 0.1, 0.3, 0.6, 1], // how much health regenerated every second
     cost: [0, 5, 10, 20, 45], // cost in max hp
     level: 0,
+    getCost() {
+      return this.level === this.cost.length ? "Max Level" : this.cost[this.level + 1];
+    },
   },
   {
     req: 1,
@@ -329,6 +324,9 @@ const levelUpOptions = [
     effect: [0, 2, 5, 8, 11, 15],
     cost: [0, 5, 10, 15, 25, 40],
     level: 0,
+    getCost() {
+      return this.level === this.cost.length ? "Max Level" : this.cost[this.level + 1];
+    },
   },
   {
     req: 1,
@@ -336,22 +334,16 @@ const levelUpOptions = [
     effect: [0, 0.02, 0.05, 0.12, 0.2],
     cost: [0, 5, 12, 25, 50],
     level: 0,
+    getCost() {
+      return this.level === this.cost.length ? "Max Level" : this.cost[this.level + 1];
+    },
   },
 ];
 
+let clickableBtns = [];
+
 class Projectile {
-  constructor({
-    x,
-    y,
-    dy,
-    dx,
-    color,
-    damage,
-    owner,
-    radius = tileSize / 8,
-    speed,
-    hits = 1,
-  }) {
+  constructor({ x, y, dy, dx, color, damage, owner, radius = tileSize / 8, speed, hits = 1 }) {
     this.x = x;
     this.y = y;
     this.dx = dx;
@@ -405,10 +397,7 @@ function checkCollisions(x, y, radius) {
   const sqy = Math.floor(y);
 
   for (const [dirX, dirY] of dirs) {
-    if (
-      inBounds(sqx + dirX, sqy + dirY) &&
-      getTile(sqx + dirX, sqy + dirY).hasHitbox
-    ) {
+    if (inBounds(sqx + dirX, sqy + dirY) && getTile(sqx + dirX, sqy + dirY).hasHitbox) {
       const rx = sqx + dirX;
       const ry = sqy + dirY;
       const closestXToCenter = Math.max(rx, Math.min(rx + 1, x));
@@ -515,40 +504,24 @@ function handleInput() {
 
 function drawTile(x, y, color) {
   const [sx, sy] = worldToScreen(x, y);
-  rect(
-    sx,
-    sy,
-    tileSize,
-    tileSize,
-    rgb(color.r * 0.5, color.g * 0.5, color.b * 0.5),
-  );
-  rect(
-    sx + 3,
-    sy + 3,
-    tileSize - 6,
-    tileSize - 6,
-    rgb(color.r, color.g, color.b),
-  );
-  rect(
-    sx,
-    sy,
-    tileSize - 6,
-    tileSize - 6,
-    rgb(color.r * 1.2, color.g * 1.2, color.b * 1.2),
-  );
+  rect(sx, sy, tileSize, tileSize, rgb(color.r * 0.5, color.g * 0.5, color.b * 0.5));
+  rect(sx + 3, sy + 3, tileSize - 6, tileSize - 6, rgb(color.r, color.g, color.b));
+  rect(sx, sy, tileSize - 6, tileSize - 6, rgb(color.r * 1.2, color.g * 1.2, color.b * 1.2));
 }
 
+document.addEventListener("click", (e) => {
+  if (currentScreen === "levelup") {
+    for (const btn of clickableBtns) {
+      if (mouseX >= btn.left && mouseX <= btn.right && mouseY >= btn.top && mouseY <= btn.bottom) {
+        btn.clickFunction();
+      }
+    }
+  }
+});
+
 function draw() {
-  for (
-    let x = Math.floor(realCameraX - cameraWidth / 2 - 2);
-    x <= Math.ceil(realCameraX + cameraWidth / 2 + 2);
-    x++
-  ) {
-    for (
-      let y = Math.floor(realCameraY - cameraHeight / 2 - 2);
-      y <= Math.ceil(realCameraY + cameraHeight / 2 + 2);
-      y++
-    ) {
+  for (let x = Math.floor(realCameraX - cameraWidth / 2 - 2); x <= Math.ceil(realCameraX + cameraWidth / 2 + 2); x++) {
+    for (let y = Math.floor(realCameraY - cameraHeight / 2 - 2); y <= Math.ceil(realCameraY + cameraHeight / 2 + 2); y++) {
       if (inBounds(x, y)) drawTile(x, y, getTile(x, y).color);
     }
   }
@@ -567,69 +540,55 @@ function draw() {
 
   for (let i = 0; i < motionBlurFrames.length; i++) {
     const frame = motionBlurFrames[i];
-    const effect =
-      (motionBlurFrames.length - i + motionBlurCount) /
-      (motionBlurFrames.length + motionBlurCount);
+    const effect = (motionBlurFrames.length - i + motionBlurCount) / (motionBlurFrames.length + motionBlurCount);
     const [fx, fy] = worldToScreen(frame.x, frame.y);
 
-    circle(
-      fx,
-      fy,
-      (tileSize / 2) * effect,
-      rgba(194 * effect, 16 * effect, 16 * effect, 1 * effect),
-    );
+    circle(fx, fy, (tileSize / 2) * effect, rgba(194 * effect, 16 * effect, 16 * effect, 1 * effect));
   }
   circle(px, py, tileSize / 2, rgba(194, 16, 16, 1), 3, rgba(0, 0, 0, 0.5));
 
   if (immunityFrames >= 0) {
-    circle(
-      px,
-      py,
-      tileSize / 2 + tileSize / 4,
-      rgba(173, 216, 230, (immunityFrames + 60) / (immunityFramesDefault + 60)),
-    );
+    circle(px, py, tileSize / 2 + tileSize / 4, rgba(173, 216, 230, (immunityFrames + 60) / (immunityFramesDefault + 60)));
   }
 
   const border = canvas.height / 200; // 10% of the vertical space of the whole bar, 0.5% of the whole canvas height
   const padding = 15;
   const total = canvas.width - padding * 2 - border * 2; // 15 px of padding + border on both sides
   const height = canvas.height / 40; // 2.5% of the vertical space
-  rect(
-    padding,
-    canvas.height - height - border - padding,
-    total + border * 2,
-    height + border * 2,
-    "black",
-  );
-  rect(
-    padding + border,
-    canvas.height - height - padding,
-    Math.floor(total * (p.health / p.maxHealth)),
-    height,
-    "red",
-  );
+  rect(padding, canvas.height - height - border - padding, total + border * 2, height + border * 2, "black");
+  rect(padding + border, canvas.height - height - padding, Math.floor(total * (p.health / p.maxHealth)), height, "red");
 
-  rect(
-    padding,
-    canvas.height - height * 2 - border - padding,
-    total + border * 2,
-    height + border * 2,
-    "black",
-  );
-  rect(
-    padding + border,
-    canvas.height - height * 2 - padding,
-    Math.floor(total * (xp / xpReq)),
-    height,
-    "lightblue",
-  );
-  text(
-    "Level: " + level,
-    padding + border,
-    canvas.height - height * 2 - padding,
-    height,
-    { color: "white", invert: true },
-  );
+  rect(padding, canvas.height - height * 2 - border - padding, total + border * 2, height + border * 2, "black");
+  rect(padding + border, canvas.height - height * 2 - padding, Math.floor(total * (xp / xpReq)), height, "lightblue");
+  text("Level: " + level, padding + border, canvas.height - height * 2 - padding, height, { color: "white", invert: true });
+
+  if (currentScreen === "levelup") {
+    const padding = canvas.width * 0.05;
+    const widthPer = (canvas.width - padding * 4) / 3;
+
+    for (let i = 0; i < 3; i++) {
+      const choice = levelupChoices[i];
+      const x = padding + (widthPer + padding) * i;
+      const rad = widthPer / 2;
+      circle(x + rad, padding + rad, rad, "black");
+      rect(x, padding + rad, widthPer, canvas.height - padding * 2 - rad * 2, "black");
+      circle(x + rad, canvas.height - padding - rad, rad, "black");
+      const cx = x + widthPer / 2;
+      const sy = padding + rad;
+      text(choice.name, cx, sy, 10, { color: "white", maxWidth: widthPer - 30, center: true });
+      //text("Buy for " + choice.cost[choice.level + 1], cx, sy + rad + padding / 2);
+    }
+
+    for (let i = 0; i < clickableBtns.length; i++) {
+      const btn = clickableBtns[i];
+      const x = padding + (widthPer + padding) * i;
+      const rad = widthPer / 2;
+      const cx = x + widthPer / 2;
+      const sy = padding + rad;
+      rect(btn.left, btn.top, btn.right - btn.left, btn.bottom - btn.top, btn.color, btn.outlineWidth, btn.outlineColor);
+      text("Buy for " + btn.choice.getCost(), cx, sy + rad + padding / 2);
+    }
+  }
 }
 
 function updateEnemies() {
@@ -740,17 +699,28 @@ function updateProjectiles() {
   }
 }
 
-function levelUpChoices(level) {}
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const idx = random(0, i, true); // inclusive so it can stay in its spot
+
+    [arr[idx], arr[i]] = [arr[i], arr[idx]];
+  }
+  return arr;
+}
+
+function getLevelUpChoices(level) {
+  const choices = [];
+  for (const c of levelUpOptions) {
+    if (c.req <= level) choices.push(c);
+  }
+  const shuffled = shuffle(choices);
+  return [shuffled[0], shuffled[1], shuffled[2]];
+  // used ai for this shuffling algorithm
+}
 
 function loop() {
-  cameraX = Math.max(
-    cameraWidth / 2,
-    Math.min(rowCount - cameraWidth / 2, p.x),
-  );
-  cameraY = Math.max(
-    cameraHeight / 2,
-    Math.min(colCount - cameraHeight / 2, p.y),
-  );
+  cameraX = Math.max(cameraWidth / 2, Math.min(rowCount - cameraWidth / 2, p.x));
+  cameraY = Math.max(cameraHeight / 2, Math.min(colCount - cameraHeight / 2, p.y));
   realCameraX = cameraX + (realCameraX - cameraX) * 0.2;
   realCameraY = cameraY + (realCameraY - cameraY) * 0.2;
 
@@ -771,9 +741,37 @@ function loop() {
     level += Math.floor(xp / xpReq);
     currentScreen = "levelup";
     levelupChoices = getLevelUpChoices(level);
+
+    const padding = canvas.width * 0.05;
+    const widthPer = (canvas.width - padding * 4) / 3;
+
+    for (let i = 0; i < 3; i++) {
+      const choice = levelupChoices[i];
+      const x = padding + (widthPer + padding) * i;
+      const rad = widthPer / 2;
+      const cx = x + widthPer / 2;
+      const sy = padding + rad;
+      const btn = {
+        left: cx - widthPer / 4,
+        top: sy + rad,
+        color: "white",
+        outlineWidth: 5,
+        outlineColor: "black",
+        clickFunction() {
+          console.log("clicked");
+          const buy = confirm(`Are you sure you want to buy ${choice.name}`);
+        },
+        choice,
+      };
+      btn.right = btn.left + widthPer / 2;
+      btn.bottom = btn.top + padding;
+      clickableBtns.push(btn);
+    }
   }
 
   requestAnimationFrame(loop);
 }
 
 requestAnimationFrame(loop);
+
+xp = 100000;
